@@ -564,7 +564,9 @@ export function OnboardingScreen({ navigation }: Props) {
 
   const handleNext = () => {
     if (page < SLIDES.length - 1) {
-      scrollRef.current?.scrollTo({ x: (page + 1) * SCREEN_W, animated: true });
+      const next = page + 1;
+      scrollRef.current?.scrollTo({ x: next * SCREEN_W, animated: true });
+      setPage(next);
     } else {
       finish();
     }
@@ -600,6 +602,7 @@ export function OnboardingScreen({ navigation }: Props) {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onScroll={handleScroll}
           onMomentumScrollEnd={handleScroll}
           scrollEventThrottle={32}
           style={{ flex: 1 }}
