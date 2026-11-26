@@ -30,3 +30,18 @@ export function formatQty(qty: number, unit: Unit): string {
   const trimmed = qty % 1 === 0 ? String(qty) : String(+qty.toFixed(2));
   return `${trimmed} ${unit}`;
 }
+
+/** Converts a "price per `unit`" into "price per base unit" (g / mL / nos). */
+export function pricePerUnitToBase(price: number, unit: Unit): number {
+  return price / toBaseUnit(1, unit);
+}
+
+/** Total cost for a given quantity, given a price per base unit (g / mL / nos). */
+export function costForQty(pricePerBase: number, qty: number, unit: Unit): number {
+  return pricePerBase * toBaseUnit(qty, unit);
+}
+
+export function formatPrice(value: number): string {
+  const trimmed = value % 1 === 0 ? String(value) : String(+value.toFixed(2));
+  return `₹${trimmed}`;
+}

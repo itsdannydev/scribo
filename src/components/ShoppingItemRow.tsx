@@ -11,7 +11,7 @@ import { ThemedText } from './ui/ThemedText';
 import { Checkbox } from './ui/Checkbox';
 import { useAppTheme } from '../hooks/useColorScheme';
 import { ShoppingListItem } from '../types';
-import { formatQty } from '../utils/units';
+import { formatQty, costForQty, formatPrice } from '../utils/units';
 import { hapticSuccess } from '../utils/haptics';
 
 interface ShoppingItemRowProps {
@@ -110,6 +110,12 @@ export function ShoppingItemRow({ item, onToggle, onPartialBuy, hapticsEnabled =
               ]}
             />
           </View>
+
+          {item.pricePerBaseUnit != null ? (
+            <ThemedText size="xs" variant="muted" style={{ marginTop: 2 }}>
+              ≈ {formatPrice(costForQty(item.pricePerBaseUnit, item.quantity, item.unit))}
+            </ThemedText>
+          ) : null}
 
           {item.notes ? (
             <ThemedText size="xs" variant="muted" style={{ marginTop: 2, fontStyle: 'italic' }}>

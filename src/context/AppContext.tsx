@@ -25,13 +25,13 @@ interface AppContextType {
   updateMasterItem: (
     listId: string,
     itemId: string,
-    changes: Partial<Pick<MasterItem, 'name' | 'quantity' | 'unit' | 'notes'>>
+    changes: Partial<Pick<MasterItem, 'name' | 'quantity' | 'unit' | 'notes' | 'approxPrice'>>
   ) => Promise<void>;
   deleteMasterItem: (listId: string, itemId: string) => Promise<void>;
   generateList: (masterListId: string, stock: StockMap, extraItems?: { name: string; quantity: number; unit: Unit; notes?: string }[]) => Promise<GeneratedList>;
   toggleShoppingItem: (listId: string, itemId: string) => Promise<void>;
   updateShoppingItemQty: (listId: string, itemId: string, quantity: number, unit: Unit) => Promise<void>;
-  addManualShoppingItem: (listId: string, item: { name: string; quantity: number; unit: Unit; notes?: string; checked?: boolean }) => Promise<void>;
+  addManualShoppingItem: (listId: string, item: { name: string; quantity: number; unit: Unit; notes?: string; checked?: boolean; pricePerBaseUnit?: number }) => Promise<void>;
   deleteGeneratedList: (id: string) => Promise<void>;
   reloadAll: () => Promise<void>;
 }
@@ -118,7 +118,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateMasterItem = useCallback(async (
     listId: string,
     itemId: string,
-    changes: Partial<Pick<MasterItem, 'name' | 'quantity' | 'unit' | 'notes'>>
+    changes: Partial<Pick<MasterItem, 'name' | 'quantity' | 'unit' | 'notes' | 'approxPrice'>>
   ) => {
     await mutateMasterLists((prev) =>
       prev.map((l) => {
@@ -215,7 +215,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   }, [mutateGeneratedLists]);
 
-  const addManualShoppingItem = useCallback(async (listId: string, item: { name: string; quantity: number; unit: Unit; notes?: string; checked?: boolean }) => {
+  const addManualShoppingItem = useCallback(async (listId: string, item: { name: string; quantity: number; unit: Unit; notes?: string; checked?: boolean; pricePerBaseUnit?: number }) => {
     const newItem: ShoppingListItem = {
       id: randomUUID(),
       masterItemId: '',
@@ -225,6 +225,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       unit: item.unit,
       notes: item.notes,
       checked: item.checked ?? false,
+      pricePerBaseUnit: item.pricePerBaseUnit,
     };
     await mutateGeneratedLists((prev) =>
       prev.map((l) => (l.id !== listId ? l : { ...l, items: [...l.items, newItem] }))

@@ -24,6 +24,8 @@ export interface MasterItem {
   unit: Unit;
   notes?: string;
   order: number;
+  /** Approx price per this item's own `unit` (e.g. per kg, per nos). Optional. */
+  approxPrice?: number;
 }
 
 export interface MasterList {
@@ -43,6 +45,8 @@ export interface ShoppingListItem {
   notes?: string;
   checked: boolean;
   isManual?: boolean;
+  /** Approx price per base unit (g / mL / nos), carried over from the master item at generation time. */
+  pricePerBaseUnit?: number;
 }
 
 export interface GeneratedList {

@@ -24,7 +24,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { useAppTheme } from '../hooks/useColorScheme';
 import { useApp } from '../context/AppContext';
 import { RootStackParamList, ShoppingListItem, Unit, ALL_UNITS, UNIT_FAMILY, FAMILY_UNITS } from '../types';
-import { toBaseUnit, fromBaseDisplay, formatQty } from '../utils/units';
+import { toBaseUnit, fromBaseDisplay, formatQty, costForQty, formatPrice } from '../utils/units';
 import { hapticLight, hapticSuccess } from '../utils/haptics';
 import { useSettings } from '../hooks/useSettings';
 
@@ -141,6 +141,7 @@ export function ShoppingListDetailScreen({ navigation, route }: Props) {
       unit: bought.unit,
       notes: partialBuyItem.notes,
       checked: true,
+      pricePerBaseUnit: partialBuyItem.pricePerBaseUnit,
     });
 
     hapticSuccess(settings.haptics ?? true);
@@ -163,6 +164,19 @@ export function ShoppingListDetailScreen({ navigation, route }: Props) {
     const q = searchQuery.toLowerCase();
     return sortedItems.filter((i) => i.name.toLowerCase().includes(q));
   }, [sortedItems, searchQuery]);
+
+  const estimatedTotal = useMemo(() => {
+    if (!list) return null;
+    let total = 0;
+    let hasAny = false;
+    for (const item of list.items) {
+      if (item.pricePerBaseUnit != null) {
+        hasAny = true;
+        total += costForQty(item.pricePerBaseUnit, item.quantity, item.unit);
+      }
+    }
+    return hasAny ? total : null;
+  }, [list]);
 
   const progress = total > 0 ? checked / total : 0;
   const done = checked === total && total > 0;
@@ -222,6 +236,12 @@ export function ShoppingListDetailScreen({ navigation, route }: Props) {
                 {done ? 'Done!' : `${checked}/${total}`}
               </ThemedText>
             </View>
+
+            {estimatedTotal != null && (
+              <ThemedText size="xs" variant="muted" style={{ marginTop: 8 }}>
+                Est. total <ThemedText size="xs" weight="semibold" variant="accent">{formatPrice(estimatedTotal)}</ThemedText>
+              </ThemedText>
+            )}
           </View>
 
           {/* Done banner */}

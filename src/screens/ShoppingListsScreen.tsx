@@ -10,6 +10,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { useAppTheme } from '../hooks/useColorScheme';
 import { useApp } from '../context/AppContext';
 import { RootStackParamList, GeneratedList } from '../types';
+import { costForQty, formatPrice } from '../utils/units';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ShoppingLists'>;
 
@@ -36,6 +37,11 @@ function ShoppingTripCard({
   const total = list.items.length;
   const progress = total > 0 ? checked / total : 0;
   const done = checked === total && total > 0;
+  const estimatedTotal = list.items.reduce(
+    (sum, i) => (i.pricePerBaseUnit != null ? sum + costForQty(i.pricePerBaseUnit, i.quantity, i.unit) : sum),
+    0
+  );
+  const hasPrice = list.items.some((i) => i.pricePerBaseUnit != null);
 
   return (
     <TouchableOpacity
@@ -71,6 +77,7 @@ function ShoppingTripCard({
           <ThemedText size="base" weight="semibold">{list.masterListName}</ThemedText>
           <ThemedText size="xs" variant="muted" style={{ marginTop: 2 }}>
             {formatDate(list.generatedAt)} · {formatTime(list.generatedAt)}
+            {hasPrice ? ` · ≈ ${formatPrice(estimatedTotal)}` : ''}
           </ThemedText>
         </View>
 

@@ -27,6 +27,7 @@ import { useApp } from '../context/AppContext';
 import { loadHistory } from '../storage/history';
 import { RootStackParamList, MasterItem, Unit, ALL_UNITS, ItemHistoryEntry } from '../types';
 import { hapticLight } from '../utils/haptics';
+import { formatPrice } from '../utils/units';
 import { useSettings } from '../hooks/useSettings';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MasterList'>;
@@ -48,11 +49,13 @@ export function MasterListScreen({ navigation, route }: Props) {
   const [addQty, setAddQty] = useState('');
   const [addUnit, setAddUnit] = useState<Unit>('nos');
   const [addNotes, setAddNotes] = useState('');
+  const [addPrice, setAddPrice] = useState('');
   const [addExpanded, setAddExpanded] = useState(false);
   const [history, setHistory] = useState<ItemHistoryEntry[]>([]);
   const [textWidth, setTextWidth] = useState(0);
   const nameRef = useRef<TextInput>(null);
   const qtyRef = useRef<TextInput>(null);
+  const priceRef = useRef<TextInput>(null);
   const notesRef = useRef<TextInput>(null);
   const flatListRef = useRef<any>(null);
 
@@ -97,6 +100,7 @@ export function MasterListScreen({ navigation, route }: Props) {
       setAddName('');
       setAddQty('');
       setAddNotes('');
+      setAddPrice('');
       setAddUnit('nos');
     }
     if (mode !== 'search') {
@@ -107,16 +111,19 @@ export function MasterListScreen({ navigation, route }: Props) {
   const handleAdd = () => {
     const trimmed = addName.trim();
     if (!trimmed) return;
+    const price = parseFloat(addPrice);
     addMasterItem(list!.id, {
       name: trimmed,
       quantity: parseFloat(addQty) || 1,
       unit: addUnit,
       notes: addNotes.trim() || undefined,
+      approxPrice: !isNaN(price) && price > 0 ? price : undefined,
     });
     hapticLight(settings.haptics ?? true);
     setAddName('');
     setAddQty('');
     setAddNotes('');
+    setAddPrice('');
     setAddUnit('nos');
     loadHistory().then(setHistory);
     nameRef.current?.focus();
@@ -129,6 +136,19 @@ export function MasterListScreen({ navigation, route }: Props) {
     const q = searchQuery.toLowerCase();
     return list.items.filter((i) => i.name.toLowerCase().includes(q));
   }, [list, searchQuery]);
+
+  const estimatedTotal = useMemo(() => {
+    if (!list) return null;
+    let total = 0;
+    let hasAny = false;
+    for (const item of list.items) {
+      if (item.approxPrice != null) {
+        hasAny = true;
+        total += item.approxPrice * item.quantity;
+      }
+    }
+    return hasAny ? total : null;
+  }, [list]);
 
   const handleDeleteList = async () => {
     await deleteMasterList(list!.id);
@@ -183,6 +203,24 @@ export function MasterListScreen({ navigation, route }: Props) {
               <ThemedText size="xl" weight="bold">{list.name}</ThemedText>
               <ThemedText size="xs" variant="muted">tap to rename</ThemedText>
             </TouchableOpacity>
+
+            {estimatedTotal != null && (
+              <View
+                style={{
+                  backgroundColor: theme.accentDim,
+                  borderWidth: 1,
+                  borderColor: theme.accentBorder,
+                  borderRadius: 10,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                }}
+              >
+                <ThemedText size="xs" variant="muted">Est.</ThemedText>
+                <ThemedText size="sm" weight="semibold" style={{ color: theme.accentText }}>
+                  {formatPrice(estimatedTotal)}
+                </ThemedText>
+              </View>
+            )}
 
             <TouchableOpacity
               onPress={() => setDeleteListVisible(true)}
@@ -320,6 +358,37 @@ export function MasterListScreen({ navigation, route }: Props) {
                       ))}
                     </View>
                   </ScrollView>
+                </Pressable>
+
+                {/* Approx price */}
+                <Pressable
+                  onPress={() => priceRef.current?.focus()}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: theme.card,
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                    gap: 10,
+                  }}
+                >
+                  <ThemedText size="sm" variant="muted" style={{ width: 60 }}>
+                    ₹ / {addUnit}
+                  </ThemedText>
+                  <TextInput
+                    ref={priceRef}
+                    value={addPrice}
+                    onChangeText={setAddPrice}
+                    placeholder="Optional"
+                    placeholderTextColor={theme.textMuted}
+                    keyboardType="decimal-pad"
+                    style={{ flex: 1, color: theme.text, fontSize: 14, paddingVertical: 11 }}
+                    returnKeyType="next"
+                    blurOnSubmit={false}
+                    onSubmitEditing={() => notesRef.current?.focus()}
+                  />
                 </Pressable>
 
                 {/* Notes */}

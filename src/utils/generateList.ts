@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { MasterItem, ShoppingListItem, Unit } from '../types';
-import { getUnitFamily, toBaseUnit, fromBaseDisplay } from './units';
+import { getUnitFamily, toBaseUnit, fromBaseDisplay, pricePerUnitToBase } from './units';
 
 export interface StockMap {
   [masterItemId: string]: { quantity: number; unit: Unit };
@@ -36,6 +36,7 @@ export function generateShoppingList(
       unit,
       notes: item.notes,
       checked: false,
+      pricePerBaseUnit: item.approxPrice != null ? pricePerUnitToBase(item.approxPrice, item.unit) : undefined,
     });
   }
 
